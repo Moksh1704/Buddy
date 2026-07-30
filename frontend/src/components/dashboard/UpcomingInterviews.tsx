@@ -38,6 +38,10 @@ export interface UpcomingInterviewsProps {
   title?: string;
   /** Optional additional classes for the outer container. */
   className?: string;
+  /** Optional. When provided, each row becomes clickable and keyboard-operable. */
+  onInterviewClick?: (interview: Interview) => void;
+  /** Optional. When provided, renders a "View All" action in the header. */
+  onViewAll?: () => void;
 }
 
 interface CountdownInfo {
@@ -89,11 +93,14 @@ function getCountdownInfo(dateString: string): CountdownInfo {
 }
 
 const countdownStyles: Record<CountdownInfo["tone"], string> = {
-  today: "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/20",
-  soon: "bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/20",
-  upcoming: "bg-blue-500/10 text-blue-400 ring-1 ring-inset ring-blue-500/20",
-  past: "bg-zinc-800 text-zinc-500 ring-1 ring-inset ring-zinc-700",
-  unknown: "bg-zinc-800 text-zinc-500 ring-1 ring-inset ring-zinc-700",
+  today:
+    "bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-400/20",
+  soon:
+    "bg-amber-500/10 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:text-amber-400 dark:ring-amber-400/20",
+  upcoming:
+    "bg-blue-500/10 text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:text-blue-400 dark:ring-blue-400/20",
+  past: "bg-background text-muted-foreground ring-1 ring-inset ring-border",
+  unknown: "bg-background text-muted-foreground ring-1 ring-inset ring-border",
 };
 
 /**
@@ -129,16 +136,16 @@ function EmptyState() {
   return (
     <div
       role="status"
-      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-zinc-800 bg-zinc-900 px-6 py-12 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-background px-6 py-12 text-center"
     >
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800">
-        <CalendarX2 className="h-5 w-5 text-zinc-400" aria-hidden="true" />
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-card">
+        <CalendarX2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       </div>
       <div className="space-y-1">
-        <p className="text-sm font-medium text-zinc-300">
+        <p className="text-sm font-medium text-foreground">
           No upcoming interviews
         </p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted-foreground">
           Scheduled interviews will show up here as soon as you have them.
         </p>
       </div>
@@ -146,69 +153,93 @@ function EmptyState() {
   );
 }
 
-interface InterviewCardProps {
+interface InterviewRowProps {
   interview: Interview;
+  /** Optional. When provided, the row becomes clickable and keyboard-operable. */
+  onInterviewClick?: (interview: Interview) => void;
 }
 
-function InterviewCard({ interview }: InterviewCardProps) {
+function InterviewRow({ interview, onInterviewClick }: InterviewRowProps) {
   const countdown = getCountdownInfo(interview.date);
   const isPast = countdown.tone === "past";
+  const isInteractive = Boolean(onInterviewClick);
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLLIElement>) {
+    if (!onInterviewClick) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onInterviewClick(interview);
+    }
+  }
 
   return (
     <motion.li
       variants={itemVariants}
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+      role={isInteractive ? "button" : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={
+        isInteractive
+          ? `View ${interview.company} interview details`
+          : undefined
+      }
+      onClick={isInteractive ? () => onInterviewClick?.(interview) : undefined}
+      onKeyDown={isInteractive ? handleKeyDown : undefined}
       className={cn(
-        "group relative flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4 transition-colors duration-200 hover:bg-zinc-800/50 sm:p-5",
-        isPast && "opacity-70"
+        "flex flex-col gap-2 py-4 text-left transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+        isPast && "opacity-60",
+        isInteractive &&
+          "cursor-pointer rounded-lg px-2 -mx-2 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-zinc-50">
-            <Building2
-              className="h-4 w-4 shrink-0 text-zinc-400"
-              aria-hidden="true"
-            />
-            <h3 className="truncate text-sm font-semibold">
-              {interview.company}
-            </h3>
-          </div>
-          <div className="mt-1 flex items-center gap-2 text-zinc-300">
-            <Briefcase
-              className="h-3.5 w-3.5 shrink-0 text-zinc-400"
-              aria-hidden="true"
-            />
-            <p className="truncate text-sm">{interview.role}</p>
-          </div>
+      <div className="min-w-0 flex-1 text-left">
+        <div className="flex items-center gap-2 text-foreground">
+          <Building2
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <h3 className="truncate text-sm font-semibold">
+            {interview.company}
+          </h3>
         </div>
 
-        <span
-          role="status"
-          className={cn(
-            "shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
-            countdownStyles[countdown.tone]
-          )}
-        >
-          {countdown.label}
-        </span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {interview.role}
+          </span>
+          <span className="text-border" aria-hidden="true">
+            •
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {formatDate(interview.date)}
+          </span>
+          <span className="text-border" aria-hidden="true">
+            •
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {interview.time}
+          </span>
+          <span className="text-border" aria-hidden="true">
+            •
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {interview.interviewType}
+          </span>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-800 pt-3 text-xs text-zinc-500">
-        <span className="flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-          {formatDate(interview.date)}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-          {interview.time}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Tag className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-          {interview.interviewType}
-        </span>
-      </div>
+      <span
+        role="status"
+        className={cn(
+          "shrink-0 self-start whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold sm:self-center",
+          countdownStyles[countdown.tone]
+        )}
+      >
+        {countdown.label}
+      </span>
     </motion.li>
   );
 }
@@ -217,30 +248,48 @@ export function UpcomingInterviews({
   interviews,
   title = "Upcoming Interviews",
   className,
+  onInterviewClick,
+  onViewAll,
 }: UpcomingInterviewsProps) {
   const hasInterviews = interviews.length > 0;
 
   return (
-    <section
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
       aria-labelledby="upcoming-interviews-heading"
       className={cn(
-        "rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-6",
+        "w-full rounded-2xl border border-border bg-card p-6 sm:p-8",
         className
       )}
     >
-      <div className="mb-4 flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h2
           id="upcoming-interviews-heading"
-          className="text-base font-semibold text-zinc-50"
+          className="text-lg font-semibold text-foreground"
         >
           {title}
         </h2>
-        {hasInterviews && (
-          <span className="text-xs font-medium text-zinc-500">
-            {interviews.length}{" "}
-            {interviews.length === 1 ? "interview" : "interviews"}
-          </span>
-        )}
+
+        <div className="flex items-center gap-3">
+          {hasInterviews && (
+            <span className="text-xs font-medium text-muted-foreground">
+              {interviews.length}{" "}
+              {interviews.length === 1 ? "interview" : "interviews"}
+            </span>
+          )}
+
+          {onViewAll && (
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            >
+              View All
+            </button>
+          )}
+        </div>
       </div>
 
       {hasInterviews ? (
@@ -248,15 +297,21 @@ export function UpcomingInterviews({
           variants={listVariants}
           initial="hidden"
           animate="visible"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          className="mt-5 flex flex-col divide-y divide-border"
         >
           {interviews.map((interview) => (
-            <InterviewCard key={interview.id} interview={interview} />
+            <InterviewRow
+              key={interview.id}
+              interview={interview}
+              onInterviewClick={onInterviewClick}
+            />
           ))}
         </motion.ul>
       ) : (
-        <EmptyState />
+        <div className="mt-5">
+          <EmptyState />
+        </div>
       )}
-    </section>
+    </motion.section>
   );
 }

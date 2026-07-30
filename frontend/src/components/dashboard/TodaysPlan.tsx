@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Clock, ChevronRight, ChevronDown, Sparkles } from "lucide-react";
+import { Check, Clock, ChevronRight, ChevronDown } from "lucide-react";
 
 export interface PlanTask {
   id: string;
@@ -32,12 +32,6 @@ const priorityLabels: Record<PlanTask["priority"], string> = {
   low: "Low",
 };
 
-const priorityRank: Record<PlanTask["priority"], number> = {
-  high: 0,
-  medium: 1,
-  low: 2,
-};
-
 function formatMinutes(totalMinutes: number): string {
   if (totalMinutes <= 0) return "0 mins";
   const hours = Math.floor(totalMinutes / 60);
@@ -48,16 +42,9 @@ function formatMinutes(totalMinutes: number): string {
   return parts.join(" ") || "0 mins";
 }
 
-/** Picks the single task to lead with: the highest-priority incomplete task. */
-function getPrimaryTask(tasks: PlanTask[]): PlanTask | undefined {
-  const incomplete = tasks.filter((task) => !task.completed);
-  if (incomplete.length === 0) return undefined;
-  return [...incomplete].sort(
-    (a, b) => priorityRank[a.priority] - priorityRank[b.priority],
-  )[0];
-}
-
 function TaskDetailPanel({ task }: { task: PlanTask }) {
+  if (!task.description) return null;
+
   return (
     <motion.div
       initial={{ height: 0, opacity: 0 }}
@@ -66,22 +53,8 @@ function TaskDetailPanel({ task }: { task: PlanTask }) {
       transition={{ duration: 0.2, ease: "easeOut" }}
       className="overflow-hidden"
     >
-      <div className="mt-2 flex flex-col gap-1.5 rounded-lg bg-background px-3 py-2.5 text-xs text-muted-foreground">
-        {task.description && <p>{task.description}</p>}
-        <div className="flex items-center gap-2">
-          <span className={priorityStyles[task.priority]}>
-            {priorityLabels[task.priority]} priority
-          </span>
-          {typeof task.estimatedMinutes === "number" && (
-            <>
-              <span aria-hidden="true">•</span>
-              <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" aria-hidden="true" />
-                {formatMinutes(task.estimatedMinutes)}
-              </span>
-            </>
-          )}
-        </div>
+      <div className="mt-1.5 rounded-lg bg-background px-3 py-2.5 text-xs text-muted-foreground">
+        <p>{task.description}</p>
       </div>
     </motion.div>
   );
@@ -89,7 +62,6 @@ function TaskDetailPanel({ task }: { task: PlanTask }) {
 
 export function TodaysPlan({
   tasks: tasksProp,
-  nextRecommendation,
   onToggleTask,
   onTaskClick,
 }: TodaysPlanProps) {
@@ -113,12 +85,6 @@ export function TodaysPlan({
         .filter((task) => !task.completed)
         .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0),
     [tasks],
-  );
-
-  const primaryTask = useMemo(() => getPrimaryTask(tasks), [tasks]);
-  const secondaryTasks = useMemo(
-    () => tasks.filter((task) => task.id !== primaryTask?.id),
-    [tasks, primaryTask],
   );
 
   function handleToggleTask(id: string) {
@@ -146,9 +112,15 @@ export function TodaysPlan({
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Your Next Move
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-lg font-semibold text-foreground">
+              Your Next Move
+            </h2>
+            <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatMinutes(remainingFocusMinutes)}
+            </span>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Here&apos;s what will move the needle today.
           </p>
@@ -183,114 +155,31 @@ export function TodaysPlan({
         </div>
       </motion.div>
 
-      {/* Primary task — the one thing */}
-      {primaryTask ? (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
-          whileHover={{ y: -1 }}
-          className="mt-5 rounded-xl border border-indigo-600/30 bg-indigo-600/[0.04] p-4 dark:border-indigo-400/30 dark:bg-indigo-400/[0.06]"
-        >
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
-            Next Up
-          </span>
-
-          <div className="mt-1.5 flex items-start gap-3">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={primaryTask.completed}
-              aria-label={
-                primaryTask.completed
-                  ? `Mark "${primaryTask.title}" as not completed`
-                  : `Mark "${primaryTask.title}" as completed`
-              }
-              onClick={() => handleToggleTask(primaryTask.id)}
-              className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-indigo-600/50 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-card dark:border-indigo-400/50"
-            />
-
-            <div className="flex-1">
-              <button
-                type="button"
-                aria-expanded={expandedTaskId === primaryTask.id}
-                aria-controls={`task-detail-${primaryTask.id}`}
-                onClick={() => handleTaskClick(primaryTask.id)}
-                className="w-full text-left focus-visible:outline-none"
-              >
-                <p className="text-base font-semibold text-foreground">
-                  {primaryTask.title}
-                </p>
-                {primaryTask.description && (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {primaryTask.description}
-                  </p>
-                )}
-                <div className="mt-2.5 flex items-center gap-2 text-xs">
-                  <span className={priorityStyles[primaryTask.priority]}>
-                    {priorityLabels[primaryTask.priority]} priority
-                  </span>
-                  {typeof primaryTask.estimatedMinutes === "number" && (
-                    <>
-                      <span className="text-muted-foreground" aria-hidden="true">
-                        •
-                      </span>
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <Clock className="h-3 w-3" aria-hidden="true" />
-                        {formatMinutes(primaryTask.estimatedMinutes)}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </button>
-
-              <AnimatePresence initial={false}>
-                {expandedTaskId === primaryTask.id && (
-                  <div id={`task-detail-${primaryTask.id}`}>
-                    <TaskDetailPanel task={primaryTask} />
-                  </div>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-        </motion.div>
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
-          className="mt-5 rounded-xl border border-indigo-600/30 bg-indigo-600/[0.04] p-4 dark:border-indigo-400/30 dark:bg-indigo-400/[0.06]"
-        >
-          <p className="text-sm font-medium text-foreground">
-            You&apos;re all caught up for today.
-          </p>
-        </motion.div>
-      )}
-
-      {/* Secondary tasks — quiet list */}
-      {secondaryTasks.length > 0 && (
-        <ul className="mt-3 flex flex-col divide-y divide-border" role="list">
+      {/* Task list — one consistent hierarchy, no featured card */}
+      {tasks.length > 0 ? (
+        <ul className="mt-5 flex flex-col divide-y divide-border" role="list">
           <AnimatePresence initial={false}>
-            {secondaryTasks.map((task, index) => {
+            {tasks.map((task, index) => {
               const isCompleted = task.completed;
               const isExpanded = expandedTaskId === task.id;
+              const hasMeta =
+                typeof task.estimatedMinutes === "number" || task.priority;
 
               return (
                 <motion.li
                   key={task.id}
                   layout
                   initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: isCompleted ? 0.5 : 0.85, y: 0 }}
+                  animate={{ opacity: isCompleted ? 0.5 : 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{
                     duration: 0.3,
                     delay: index * 0.03,
                     ease: "easeOut",
                   }}
-                  whileHover={{ opacity: 1 }}
-                  className="group flex flex-col py-2.5"
+                  className="group flex flex-col py-3"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-start gap-3">
                     <button
                       type="button"
                       role="checkbox"
@@ -301,7 +190,7 @@ export function TodaysPlan({
                           : `Mark "${task.title}" as completed`
                       }
                       onClick={() => handleToggleTask(task.id)}
-                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-checked:bg-foreground aria-checked:border-foreground"
+                      className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-checked:bg-foreground aria-checked:border-foreground"
                     >
                       {isCompleted && (
                         <Check className="h-2.5 w-2.5" aria-hidden="true" />
@@ -313,31 +202,59 @@ export function TodaysPlan({
                       aria-expanded={isExpanded}
                       aria-controls={`task-detail-${task.id}`}
                       onClick={() => handleTaskClick(task.id)}
-                      className="flex flex-1 items-center justify-between gap-3 text-left focus-visible:outline-none"
+                      className="flex flex-1 items-start justify-between gap-3 text-left focus-visible:outline-none"
                     >
-                      <p
-                        className={`truncate text-sm text-foreground ${
-                          isCompleted ? "line-through" : ""
-                        }`}
-                      >
-                        {task.title}
-                      </p>
-                      {isExpanded ? (
-                        <ChevronDown
-                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ChevronRight
-                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-                          aria-hidden="true"
-                        />
-                      )}
+                      <div className="min-w-0">
+                        <p
+                          className={`truncate text-sm font-medium text-foreground ${
+                            isCompleted ? "line-through" : ""
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        {hasMeta && (
+                          <div className="mt-1 flex items-center gap-2 text-xs">
+                            <span className={priorityStyles[task.priority]}>
+                              {priorityLabels[task.priority]}
+                            </span>
+                            {typeof task.estimatedMinutes === "number" && (
+                              <>
+                                <span
+                                  className="text-muted-foreground"
+                                  aria-hidden="true"
+                                >
+                                  •
+                                </span>
+                                <span className="flex items-center gap-1 text-muted-foreground">
+                                  <Clock
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  {formatMinutes(task.estimatedMinutes)}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {task.description &&
+                        (isExpanded ? (
+                          <ChevronDown
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ChevronRight
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          />
+                        ))}
                     </button>
                   </div>
 
                   <AnimatePresence initial={false}>
-                    {isExpanded && (
+                    {isExpanded && task.description && (
                       <div id={`task-detail-${task.id}`} className="pl-7">
                         <TaskDetailPanel task={task} />
                       </div>
@@ -348,32 +265,16 @@ export function TodaysPlan({
             })}
           </AnimatePresence>
         </ul>
+      ) : (
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
+          className="mt-5 text-sm font-medium text-foreground"
+        >
+          You&apos;re all caught up for today.
+        </motion.p>
       )}
-
-      {/* Bottom summary */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.15, ease: "easeOut" }}
-        className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span className="text-xs text-muted-foreground">Estimated Focus Time</span>
-          <span className="text-sm font-medium text-foreground">
-            {formatMinutes(remainingFocusMinutes)}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 sm:justify-end">
-          <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="text-xs text-muted-foreground">Next:</span>
-          <span className="text-sm font-medium text-foreground">
-            {nextRecommendation ??
-              "Complete your Backend applications before practising DSA."}
-          </span>
-        </div>
-      </motion.div>
     </motion.section>
   );
 }

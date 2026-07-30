@@ -1,11 +1,14 @@
 import { StatCard, type StatCardProps } from './StatCard';
 import { RecentApplications, type RecentApplicationsProps } from './RecentApplications';
 import { UpcomingInterviews, type UpcomingInterviewsProps } from './UpcomingInterviews';
-import { Hero } from './Hero';
-import { TodaysPlan } from './TodaysPlan';
-import { BuddyCoach } from './BuddyCoach';
+import { Hero, type HeroProps } from './Hero';
+import { TodaysPlan, type TodaysPlanProps } from './TodaysPlan';
+import { BuddyCoach, type BuddyCoachProps } from './BuddyCoach';
 
 export interface DashboardProps {
+  hero: HeroProps;
+  todaysPlan: TodaysPlanProps;
+  buddyCoach: BuddyCoachProps;
   stats: StatCardProps[];
   recentApplications: RecentApplicationsProps;
   upcomingInterviews: UpcomingInterviewsProps;
@@ -16,49 +19,10 @@ function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }
 
-const todaysTasks = [
-  {
-    id: '1',
-    title: 'Apply to Backend Engineer roles',
-    description: 'Target companies with 80%+ match',
-    completed: false,
-    estimatedMinutes: 30,
-    priority: 'high' as const,
-  },
-  {
-    id: '2',
-    title: 'Practice SQL',
-    description: 'Joins and subqueries',
-    completed: true,
-    estimatedMinutes: 20,
-    priority: 'medium' as const,
-  },
-  {
-    id: '3',
-    title: 'Update Resume',
-    description: 'Add Docker project',
-    completed: false,
-    estimatedMinutes: 15,
-    priority: 'low' as const,
-  },
-];
-
-const coachInsights = [
-  {
-    id: '1',
-    type: 'success' as const,
-    title: 'Resume Improved',
-    description: 'Your ATS score increased by 4%.',
-  },
-  {
-    id: '2',
-    type: 'tip' as const,
-    title: 'Backend Roles',
-    description: 'You match several new openings today.',
-  },
-];
-
 export function Dashboard({
+  hero,
+  todaysPlan,
+  buddyCoach,
   stats,
   recentApplications,
   upcomingInterviews,
@@ -66,33 +30,22 @@ export function Dashboard({
 }: DashboardProps) {
   return (
     <div className={cn('flex flex-col gap-8', className)}>
-      <Hero
-        userName="Moksha"
-        goalCompleted={3}
-        goalTarget={5}
-      />
+      <Hero {...hero} />
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <TodaysPlan
-            tasks={todaysTasks}
-            nextRecommendation="Complete your Backend applications before practising DSA."
-          />
+      {/*
+        Split point is xl (1280px), not lg (1024px). At lg the right column
+        (Buddy) would be squeezed to ~1/3 of an already-small 1024-1366px
+        laptop viewport, cramping its content. Staying stacked through the
+        laptop range and only splitting at xl keeps both cards full-width
+        until there's genuinely enough room for a 2:1 split. Desktop (xl+)
+        is unchanged.
+      */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <TodaysPlan {...todaysPlan} />
         </div>
         <div>
-          <BuddyCoach
-            insights={coachInsights}
-            profileStrength={88}
-            topJob={{
-              title: 'Backend Engineer',
-              company: 'Google',
-              match: 91,
-            }}
-            interviewReminder={{
-              company: 'Google',
-              daysRemaining: 2,
-            }}
-          />
+          <BuddyCoach {...buddyCoach} />
         </div>
       </section>
 
@@ -105,14 +58,22 @@ export function Dashboard({
         ))}
       </section>
 
+      {/*
+        Same reasoning as the section above: UpcomingInterviews has its own
+        internal grid that goes to 3 columns at lg (1024px). If this outer
+        section also split at lg, that internal grid would be fighting for
+        space inside a column that's only ~1/3 of a laptop-width viewport.
+        Splitting at xl instead means UpcomingInterviews gets full row width
+        through the laptop range, so its own lg breakpoint has room to work.
+      */}
       <section
         aria-label="Applications and interviews"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-6 xl:grid-cols-3"
       >
-        <div className="lg:col-span-2">
+        <div className="xl:col-span-2">
           <RecentApplications {...recentApplications} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="xl:col-span-1">
           <UpcomingInterviews {...upcomingInterviews} />
         </div>
       </section>

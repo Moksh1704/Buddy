@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export type StatTrendDirection = "up" | "down" | "neutral";
 
@@ -22,8 +23,19 @@ export interface StatCardProps {
   trend?: StatTrend;
   /** Extra classes for spacing/sizing overrides from the parent grid. */
   className?: string;
-  /** Optional. When provided, the whole card becomes clickable and keyboard-operable. */
+  /**
+   * Optional. When provided, the whole card becomes clickable and
+   * keyboard-operable, and this handler runs on activation. Takes
+   * precedence over `to` if both are supplied.
+   */
   onClick?: () => void;
+  /**
+   * Optional. Route path to navigate to (via React Router's
+   * `useNavigate()`) when the card is activated and no `onClick`
+   * is supplied. Lets a parent make a card clickable without
+   * wiring up a handler manually.
+   */
+  to?: string;
 }
 
 const trendIcon: Record<StatTrendDirection, LucideIcon> = {
@@ -48,7 +60,8 @@ function cx(...classes: Array<string | false | undefined | null>): string {
  * subtitle, and an optional trend chip. Purely presentational and
  * driven entirely by props, so it can display any metric a parent
  * feeds it without modification. Becomes an interactive, keyboard-
- * operable card when `onClick` is provided; stays inert otherwise.
+ * operable card when `onClick` or `to` is provided; stays inert
+ * otherwise. `onClick` takes precedence over `to` when both are set.
  */
 export function StatCard({
   icon: Icon,
@@ -58,15 +71,19 @@ export function StatCard({
   trend,
   className,
   onClick,
+  to,
 }: StatCardProps) {
+  const navigate = useNavigate();
   const TrendIcon = trend ? trendIcon[trend.direction] : null;
-  const isInteractive = Boolean(onClick);
+
+  const handleActivate = onClick ?? (to ? () => navigate(to) : undefined);
+  const isInteractive = Boolean(handleActivate);
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!onClick) return;
+    if (!handleActivate) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onClick();
+      handleActivate();
     }
   }
 
@@ -79,7 +96,7 @@ export function StatCard({
       role={isInteractive ? "button" : undefined}
       tabIndex={isInteractive ? 0 : undefined}
       aria-label={isInteractive ? `View ${label} details — ${subtitle}` : undefined}
-      onClick={onClick}
+      onClick={handleActivate}
       onKeyDown={isInteractive ? handleKeyDown : undefined}
       className={cx(
         "flex h-full w-full flex-col gap-4 rounded-xl border border-border bg-card p-5",
@@ -108,9 +125,13 @@ export function StatCard({
       </div>
 
       <div className="min-w-0">
-        <p className="truncate text-2xl font-semibold tracking-tight text-foreground">{value}</p>
-        <p className="mt-1 truncate text-sm font-medium text-foreground">{label}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        <p className="mt-1.5 truncate text-2xl font-semibold tracking-tight text-foreground">
+          {value}
+        </p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">{subtitle}</p>
       </div>
     </motion.div>
   );

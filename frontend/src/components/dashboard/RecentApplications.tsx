@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Inbox } from "lucide-react";
+import { Building2, Briefcase, Calendar, Inbox } from "lucide-react";
 
 export type ApplicationStatus =
   | "applied"
@@ -24,6 +24,10 @@ export interface RecentApplicationsProps {
   applications: Application[];
   /** Extra classes for spacing/sizing overrides from the parent. */
   className?: string;
+  /** Optional. When provided, each row becomes clickable and keyboard-operable. */
+  onApplicationClick?: (application: Application) => void;
+  /** Optional. When provided, renders a "View All" action in the header. */
+  onViewAll?: () => void;
 }
 
 const statusLabel: Record<ApplicationStatus, string> = {
@@ -36,12 +40,16 @@ const statusLabel: Record<ApplicationStatus, string> = {
 };
 
 const statusClass: Record<ApplicationStatus, string> = {
-  applied: "bg-zinc-800 text-zinc-300 ring-1 ring-inset ring-zinc-700",
-  in_review: "bg-indigo-500/10 text-indigo-400 ring-1 ring-inset ring-indigo-500/30",
-  interviewing: "bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/30",
-  offer: "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/30",
-  rejected: "bg-rose-500/10 text-rose-400 ring-1 ring-inset ring-rose-500/30",
-  withdrawn: "bg-zinc-800 text-zinc-400 ring-1 ring-inset ring-zinc-700",
+  applied: "bg-background text-muted-foreground ring-1 ring-inset ring-border",
+  in_review:
+    "bg-indigo-500/10 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:text-indigo-400 dark:ring-indigo-400/20",
+  interviewing:
+    "bg-amber-500/10 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:text-amber-400 dark:ring-amber-400/20",
+  offer:
+    "bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-400/20",
+  rejected:
+    "bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:text-rose-400 dark:ring-rose-400/20",
+  withdrawn: "bg-background text-muted-foreground ring-1 ring-inset ring-border",
 };
 
 /** Joins class name fragments, skipping any falsy values. */
@@ -56,87 +64,181 @@ function formatAppliedDate(iso: string): string {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.06 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" as const } },
+};
+
+function EmptyState() {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-background px-6 py-12 text-center"
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-card">
+        <Inbox className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-foreground">No applications yet</p>
+        <p className="max-w-xs text-sm text-muted-foreground">
+          Applications you submit will show up here.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface ApplicationRowProps {
+  application: Application;
+  /** Optional. When provided, the row becomes clickable and keyboard-operable. */
+  onApplicationClick?: (application: Application) => void;
+}
+
+function ApplicationRow({ application, onApplicationClick }: ApplicationRowProps) {
+  const isInteractive = Boolean(onApplicationClick);
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLLIElement>) {
+    if (!onApplicationClick) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onApplicationClick(application);
+    }
+  }
+
+  return (
+    <motion.li
+      variants={itemVariants}
+      role={isInteractive ? "button" : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={
+        isInteractive
+          ? `View ${application.company} application details`
+          : undefined
+      }
+      onClick={isInteractive ? () => onApplicationClick?.(application) : undefined}
+      onKeyDown={isInteractive ? handleKeyDown : undefined}
+      className={cx(
+        "flex flex-col gap-2 py-4 text-left transition-colors duration-200 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
+        isInteractive &&
+          "cursor-pointer rounded-lg px-2 -mx-2 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+      )}
+    >
+      <div className="min-w-0 flex-1 text-left">
+        <div className="flex items-center gap-2 text-foreground">
+          <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <h3 className="truncate text-sm font-semibold">{application.company}</h3>
+        </div>
+
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {application.role}
+          </span>
+          <span className="text-border" aria-hidden="true">
+            •
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Applied {formatAppliedDate(application.appliedDate)}
+          </span>
+        </div>
+
+        {application.nextAction && (
+          <p className="mt-1.5 truncate text-xs text-muted-foreground">
+            {application.nextAction}
+          </p>
+        )}
+      </div>
+
+      <span
+        className={cx(
+          "shrink-0 self-start whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold sm:self-center",
+          statusClass[application.status],
+        )}
+      >
+        {statusLabel[application.status]}
+      </span>
+    </motion.li>
+  );
+}
+
 /**
- * Pure presentational table of recent job applications. Renders
+ * Pure presentational list of recent job applications. Renders
  * exactly what it's given via the `applications` prop — no fetching,
  * no derived business data beyond display formatting (date text,
  * status color/label). Shows a dedicated empty state when the array
- * is empty.
+ * is empty. Rows become clickable/keyboard-operable only when
+ * `onApplicationClick` is supplied; a "View All" action appears only
+ * when `onViewAll` is supplied — both fully backward compatible.
  */
-export function RecentApplications({ applications, className }: RecentApplicationsProps) {
+export function RecentApplications({
+  applications,
+  className,
+  onApplicationClick,
+  onViewAll,
+}: RecentApplicationsProps) {
   const isEmpty = applications.length === 0;
 
   return (
-    <div
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+      aria-labelledby="recent-applications-heading"
       className={cx(
-        "overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900",
+        "w-full rounded-2xl border border-border bg-card p-6 sm:p-8",
         className,
       )}
     >
-      <div className="border-b border-zinc-800 px-5 py-4">
-        <h2 className="text-sm font-semibold text-zinc-50">Recent Applications</h2>
-        <p className="text-xs text-zinc-500">Your latest submitted applications</p>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 id="recent-applications-heading" className="text-lg font-semibold text-foreground">
+            Recent Applications
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your latest submitted applications
+          </p>
+        </div>
+
+        {onViewAll && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          >
+            View All
+          </button>
+        )}
       </div>
 
       {isEmpty ? (
-        <div className="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
-          <Inbox className="h-6 w-6 text-zinc-600" aria-hidden="true" />
-          <p className="text-sm font-medium text-zinc-300">No applications yet</p>
-          <p className="max-w-xs text-xs text-zinc-500">
-            Applications you submit will show up here.
-          </p>
+        <div className="mt-5">
+          <EmptyState />
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead>
-              <tr className="text-xs uppercase tracking-wider text-zinc-500">
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Company
-                </th>
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Role
-                </th>
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Applied Date
-                </th>
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Next Action
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {applications.map((application, index) => (
-                <motion.tr
-                  key={application.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: index * 0.03 }}
-                  className="border-t border-zinc-800/80 transition-colors hover:bg-zinc-800/40"
-                >
-                  <td className="px-5 py-3 font-medium text-zinc-50">{application.company}</td>
-                  <td className="px-5 py-3 text-zinc-300">{application.role}</td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={cx(
-                        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
-                        statusClass[application.status],
-                      )}
-                    >
-                      {statusLabel[application.status]}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 text-zinc-300">{formatAppliedDate(application.appliedDate)}</td>
-                  <td className="px-5 py-3 text-zinc-500">{application.nextAction}</td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <motion.ul
+          variants={listVariants}
+          initial="hidden"
+          animate="visible"
+          className="mt-5 flex flex-col divide-y divide-border"
+        >
+          {applications.map((application) => (
+            <ApplicationRow
+              key={application.id}
+              application={application}
+              onApplicationClick={onApplicationClick}
+            />
+          ))}
+        </motion.ul>
       )}
-    </div>
+    </motion.section>
   );
 }

@@ -25,15 +25,7 @@ function formatMinutes(totalMinutes: number): string {
  * Picks a single adaptive coaching line based on the user's current
  * state, rather than showing several generic metrics at once.
  */
-function getCoachingLine(remaining: number, streakDays?: number): string {
-  if (remaining > 0) {
-    return `You're only ${remaining} application${remaining === 1 ? "" : "s"} away from today's goal.`;
-  }
-  if (typeof streakDays === "number" && streakDays > 0) {
-    return "You've hit today's goal — keep your streak alive tomorrow.";
-  }
-  return "You've hit today's goal — great momentum.";
-}
+
 
 export function Hero({
   userName,
@@ -42,13 +34,11 @@ export function Hero({
   streakDays,
   estimatedFocusMinutes,
 }: HeroProps) {
-  const remaining = Math.max(goalTarget - goalCompleted, 0);
   const progressPercent =
     goalTarget > 0
       ? Math.min((goalCompleted / goalTarget) * 100, 100)
       : 0;
 
-  const coachingLine = getCoachingLine(remaining, streakDays);
 
   return (
     <motion.section
@@ -67,7 +57,7 @@ export function Hero({
             transition={{ duration: 0.35, delay: 0.03, ease: "easeOut" }}
             className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
           >
-            Good Morning, {userName} 👋
+            Good Morning, {userName} 
           </motion.h1>
 
           <motion.p
@@ -76,7 +66,7 @@ export function Hero({
             transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
             className="mt-2 max-w-md text-lg font-medium leading-snug text-foreground"
           >
-            {coachingLine}
+            
           </motion.p>
 
           {typeof streakDays === "number" && (
