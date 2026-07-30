@@ -30,7 +30,7 @@ def skill_gap_analysis(
 
     resume_skills = set(
         skill.strip().lower()
-        for skill in resume.skills.split(",")
+        for skill in resume.skills or []
     )
 
     counter = Counter()

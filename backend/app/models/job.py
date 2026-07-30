@@ -1,7 +1,12 @@
+# app/models/job.py
+
 from sqlalchemy import Column
 from sqlalchemy import Integer
 from sqlalchemy import String
 from sqlalchemy import DateTime
+from sqlalchemy import Text
+
+from sqlalchemy.dialects.postgresql import JSONB
 
 from datetime import datetime
 
@@ -43,3 +48,19 @@ class Job(Base):
         DateTime,
         default=datetime.utcnow
     )
+
+    required_skills = Column(JSONB)
+
+    preferred_skills = Column(JSONB)
+
+    responsibilities = Column(JSONB)
+
+    qualifications = Column(JSONB)
+
+    education_requirements = Column(JSONB)
+
+    experience_requirements = Column(JSONB)
+
+    keywords = Column(JSONB)
+
+    analysis_summary = Column(Text)

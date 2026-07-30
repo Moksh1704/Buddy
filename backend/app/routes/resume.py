@@ -41,7 +41,7 @@ async def upload_resume(
 
     resume = Resume(
     filename=file.filename,
-    skills=",".join(skills),
+    skills=skills,
     education="",
     experience=""
 )
@@ -74,5 +74,5 @@ def get_resume(db: Session = Depends(get_db)):
     return {
         "id": resume.id,
         "filename": resume.filename,
-        "skills": resume.skills.split(",")
+        "skills": resume.skills or []
     }

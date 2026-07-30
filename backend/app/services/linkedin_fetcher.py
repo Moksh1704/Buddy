@@ -1,5 +1,4 @@
 from apify_client import ApifyClient
-
 import os
 from dotenv import load_dotenv
 
@@ -13,24 +12,49 @@ def fetch_jobs():
     client = ApifyClient(APIFY_TOKEN)
 
     run_input = {
-        "jobTitle": [
-            "Python Developer",
-            "Backend Developer",
-            "Software Engineer",
-            "Full Stack Developer",
-            "FastAPI Developer"
-        ],
+        "query": "Python Developer",
 
-        "jobLocation": [
-            "India"
-        ],
+        "location": "Hyderabad, Telangana, India",
 
-        # Last 7 days
-        "datePosted": "r604800"
+        "timePostedRange": "",
+
+        "jobsToFetch": 50,
+
+        "enrichCompanyDetails": False,
+
+        "contract": False,
+
+        "fullTime": True,
+
+        "partTime": False,
+
+        "temporary": False,
+
+        "volunteer": False,
+
+        "internship": False,
+
+        "internshipLevel": False,
+
+        "entryLevel": True,
+
+        "associate": True,
+
+        "midSeniorLevel": False,
+
+        "director": False,
+
+        "executive": False,
+
+        "onSite": True,
+
+        "remote": True,
+
+        "hybrid": True
     }
 
     run = client.actor(
-        "valig/linkedin-jobs-scraper"
+        "crawlworks/linkedin-jobs-scraper"
     ).call(
         run_input=run_input
     )
