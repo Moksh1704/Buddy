@@ -1,6 +1,12 @@
+// src/app/routes.tsx
+
 import { useRoutes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { JobsPage } from "@/pages/JobsPage";
+import ResumePage from "@/pages/ResumePage";
+import JobMatchPage from "@/pages/JobMatchPage";
+import JobTrackerPage from "@/pages/JobTrackerPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
@@ -20,17 +26,17 @@ export function AppRoutes() {
       element: <AppLayout />,
       children: [
         { index: true, element: <DashboardPage /> },
-        { path: "jobs", element: <PlaceholderPage title="Jobs" /> },
-        { path: "resume", element: <PlaceholderPage title="Resume" /> },
-        { path: "ats-analysis", element: <PlaceholderPage title="ATS Analysis" /> },
-        {
-          path: "ai-resume-builder",
-          element: <PlaceholderPage title="AI Resume Builder" />,
-        },
-        { path: "interview-prep", element: <PlaceholderPage title="Interview Prep" /> },
-        { path: "job-tracker", element: <PlaceholderPage title="Job Tracker" /> },
+
+        // Completed Pages
+        { path: "jobs", element: <JobsPage /> },
+        { path: "resume", element: <ResumePage /> },
+        { path: "job-match", element: <JobMatchPage /> },
+        { path: "job-match/:jobId", element: <JobMatchPage /> },
+        { path: "job-tracker", element: <JobTrackerPage /> },
+        { path: "job-tracker/:applicationId", element: <JobTrackerPage /> },
         { path: "profile", element: <PlaceholderPage title="Profile" /> },
         { path: "settings", element: <PlaceholderPage title="Settings" /> },
+
         { path: "*", element: <NotFoundPage /> },
       ],
     },

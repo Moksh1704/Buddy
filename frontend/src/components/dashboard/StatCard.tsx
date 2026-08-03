@@ -135,4 +135,4 @@ export function StatCard({
       </div>
     </motion.div>
   );
-}
+} 

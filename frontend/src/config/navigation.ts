@@ -1,3 +1,5 @@
+// src/config/navigation.ts
+
 import {
   LayoutDashboard,
   Briefcase,
@@ -25,9 +27,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: "Jobs", href: "/jobs", icon: Briefcase },
       { label: "Resume", href: "/resume", icon: FileText },
-      { label: "ATS Analysis", href: "/ats-analysis", icon: FileSearch },
-      { label: "AI Resume Builder", href: "/ai-resume-builder", icon: Sparkles },
-      { label: "Interview Prep", href: "/interview-prep", icon: Mic },
+      { label: "Job Match", href: "/job-match", icon: FileSearch },
       { label: "Job Tracker", href: "/job-tracker", icon: ListChecks },
     ],
   },
