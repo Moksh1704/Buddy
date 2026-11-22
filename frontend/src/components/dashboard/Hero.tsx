@@ -1,44 +1,32 @@
 import { motion } from "framer-motion";
-import { Flame, Clock } from "lucide-react";
+import { Sparkles, FileText, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export interface HeroProps {
   userName: string;
-  goalCompleted: number;
-  goalTarget: number;
-  /** Optional. Rendered as a streak badge only when provided. */
-  streakDays?: number;
-  /** Optional. Rendered as a focus-time line only when provided. */
-  estimatedFocusMinutes?: number;
+  nextAction?: string;
+  resumeUploaded?: boolean;
+  resumeFilename?: string | null;
+  /** Backwards compatibility props (optional) */
+  goalCompleted?: number;
+  goalTarget?: number;
 }
 
-function formatMinutes(totalMinutes: number): string {
-  if (totalMinutes <= 0) return "0 mins";
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  const parts: string[] = [];
-  if (hours > 0) parts.push(`${hours} hr${hours === 1 ? "" : "s"}`);
-  if (minutes > 0) parts.push(`${minutes} min${minutes === 1 ? "" : "s"}`);
-  return parts.join(" ") || "0 mins";
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
 }
-
-/**
- * Picks a single adaptive coaching line based on the user's current
- * state, rather than showing several generic metrics at once.
- */
-
 
 export function Hero({
   userName,
-  goalCompleted,
-  goalTarget,
-  streakDays,
-  estimatedFocusMinutes,
+  nextAction = "Explore new job opportunities and track your applications.",
+  resumeUploaded = false,
+  resumeFilename,
 }: HeroProps) {
-  const progressPercent =
-    goalTarget > 0
-      ? Math.min((goalCompleted / goalTarget) * 100, 100)
-      : 0;
-
+  const navigate = useNavigate();
+  const greeting = getGreeting();
 
   return (
     <motion.section
@@ -46,87 +34,68 @@ export function Hero({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
       aria-label="Career overview"
-      className="w-full rounded-2xl border border-border bg-card p-5 sm:p-6"
+      className="relative overflow-hidden w-full rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-sm"
     >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:justify-between lg:gap-8">
-        {/* Left side — greeting + coaching message */}
-        <div className="flex flex-1 flex-col justify-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.03, ease: "easeOut" }}
-            className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
-          >
-            Good Morning, {userName} 
-          </motion.h1>
+      {/* Subtle background decorative gradient */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-500/5 blur-3xl"
+      />
 
-          <motion.p
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
-            className="mt-2 max-w-md text-lg font-medium leading-snug text-foreground"
-          >
-            
-          </motion.p>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        {/* Left side — greeting + dynamic coaching message */}
+        <div className="flex-1 space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              {greeting}, {userName}
+            </h1>
 
-          {typeof streakDays === "number" && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.15, ease: "easeOut" }}
-              className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1"
-            >
-              <Flame className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs font-medium text-foreground">
-                {streakDays} Day Streak
+            {/* Resume status badge */}
+            {resumeUploaded ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="max-w-[200px] truncate">
+                  {resumeFilename || "Resume Active"}
+                </span>
               </span>
-            </motion.div>
-          )}
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-600 dark:text-amber-400 ring-1 ring-inset ring-amber-500/20">
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                No Resume Uploaded
+              </span>
+            )}
+          </div>
+
+          {/* AI Recommendation callout */}
+          <div className="flex items-start gap-2.5 rounded-xl bg-background/80 border border-border/80 px-3.5 py-2.5 text-sm">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />
+            <div className="flex-1 text-sm text-foreground">
+              <span className="font-semibold text-foreground mr-1.5">Buddy's Next Move:</span>
+              <span className="text-muted-foreground">{nextAction}</span>
+            </div>
+          </div>
         </div>
 
-        {/* Right side — canonical home for Today's Goal */}
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.1, ease: "easeOut" }}
-          className="flex w-full flex-col rounded-xl border border-border bg-background p-4 lg:w-72"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Today&apos;s Goal
-            </h2>
-            <span className="text-xl font-semibold text-foreground">
-              {Math.round(progressPercent)}%
-            </span>
-          </div>
-
-          <div
-            role="progressbar"
-            aria-valuenow={goalCompleted}
-            aria-valuemin={0}
-            aria-valuemax={goalTarget}
-            aria-label="Applications completed today"
-            className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-card"
+        {/* Right side — Quick primary actions */}
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/jobs")}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
           >
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: 0.6, delay: 0.25, ease: "easeOut" }}
-              className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400"
-            />
-          </div>
+            Find Jobs
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-          <p className="mt-2 text-sm font-medium text-foreground">
-            {goalCompleted} / {goalTarget} Applications
-          </p>
-
-          {typeof estimatedFocusMinutes === "number" && (
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              {formatMinutes(estimatedFocusMinutes)} of focus time left
-            </p>
-          )}
-        </motion.div>
+          <button
+            type="button"
+            onClick={() => navigate("/resume")}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          >
+            <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            {resumeUploaded ? "Review Resume" : "Upload Resume"}
+          </button>
+        </div>
       </div>
     </motion.section>
   );

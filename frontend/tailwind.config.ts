@@ -23,6 +23,7 @@ export default {
         },
         primary: {
           DEFAULT: "rgb(var(--color-text-primary) / <alpha-value>)",
+          foreground: "rgb(var(--color-bg-base) / <alpha-value>)",
         },
         secondary: "rgb(var(--color-text-secondary) / <alpha-value>)",
         tertiary: "rgb(var(--color-text-tertiary) / <alpha-value>)",

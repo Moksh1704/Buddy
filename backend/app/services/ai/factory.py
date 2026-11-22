@@ -1,7 +1,7 @@
-from app.config import AI_PROVIDER
+from backend.app.core.config import AI_PROVIDER
 
-from .gemini_service import GeminiService
-from .groq_service import GroqService
+from .gemini import GeminiService
+from .groq import GroqService
 
 
 def get_ai_service():

@@ -1,46 +1,39 @@
-import { useState, type ComponentType } from "react";
+import { useState } from "react";
 import {
-  Sparkles,
   Target,
   MoreVertical,
   Download,
-  FileDown,
-  Share2,
   RefreshCw,
+  Trash2,
   UploadCloud,
   Loader2,
 } from "lucide-react";
-import type { ResumeFile, ResumeSummaryData, ResumeAction, ResumeActionId } from "../../types/resume";
+import type { ResumeFile, ResumeSummaryData } from "../../types/resume";
 
 interface ResumeHeaderProps {
   file: ResumeFile | null;
   summary: ResumeSummaryData | null;
-  actions: ResumeAction[];
-  onAction: (id: ResumeActionId) => void;
   onUploadClick: () => void;
   onReplaceClick: () => void;
+  onDownloadClick: () => void;
+  onDeleteClick: () => void;
 }
 
-const SECONDARY_ICONS: Partial<Record<ResumeActionId, ComponentType<{ className?: string }>>> = {
-  "download-pdf": Download,
-  "download-docx": FileDown,
-  "share-link": Share2,
-  "upload-new": RefreshCw,
-};
-
+/**
+ * V1 resume header. Only exposes actions with a working backend:
+ * Replace, Download, Delete (plus Upload in the empty state). No
+ * placeholder/no-op buttons for unbuilt features (AI rewrite,
+ * job-tailoring, DOCX export, share link).
+ */
 export default function ResumeHeader({
   file,
   summary,
-  actions,
-  onAction,
   onUploadClick,
   onReplaceClick,
+  onDownloadClick,
+  onDeleteClick,
 }: ResumeHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const primary = actions.find((a) => a.id === "improve-with-ai");
-  const secondaryPrimary = actions.find((a) => a.id === "tailor-to-job");
-  const overflow = actions.filter((a) => a.id !== "improve-with-ai" && a.id !== "tailor-to-job");
 
   const eyebrow = (
     <p className="text-[11px] font-medium uppercase tracking-wider text-blue-600 dark:text-blue-400">
@@ -66,7 +59,7 @@ export default function ResumeHeader({
             <p className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
               Upload your resume to get started
             </p>
-            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">PDF or DOCX, up to 10MB</p>
+            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">PDF, up to 10MB</p>
           </div>
         </div>
       </div>
@@ -106,24 +99,13 @@ export default function ResumeHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {primary && (
-            <button
-              onClick={() => onAction(primary.id)}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-blue-500"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Improve Resume
-            </button>
-          )}
-          {secondaryPrimary && (
-            <button
-              onClick={() => onAction(secondaryPrimary.id)}
-              className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
-            >
-              <Target className="h-3.5 w-3.5" />
-              Tailor to Job
-            </button>
-          )}
+          <button
+            onClick={onDownloadClick}
+            className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-blue-500"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Resume
+          </button>
 
           <div className="relative">
             <button
@@ -139,27 +121,27 @@ export default function ResumeHeader({
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
                 <div className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
-                  {overflow.map((action) => {
-                    const Icon = SECONDARY_ICONS[action.id] ?? Share2;
-                    const isReplace = action.id === "upload-new";
-                    return (
-                      <button
-                        key={action.id}
-                        onClick={() => {
-                          setMenuOpen(false);
-                          if (isReplace) {
-                            onReplaceClick();
-                          } else {
-                            onAction(action.id);
-                          }
-                        }}
-                        className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
-                      >
-                        <Icon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-500" />
-                        {isReplace ? "Replace Resume" : action.label}
-                      </button>
-                    );
-                  })}
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onReplaceClick();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-500" />
+                    Replace Resume
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDeleteClick();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete Resume
+                  </button>
                 </div>
               </>
             )}

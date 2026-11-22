@@ -69,4 +69,6 @@ export interface Job {
   buddyInsight: BuddyInsight;
   matchScore: number;
   isSaved: boolean;
+  isLive?: boolean;
+  source?: string;
 }

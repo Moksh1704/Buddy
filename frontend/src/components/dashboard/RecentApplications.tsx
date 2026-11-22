@@ -4,10 +4,13 @@ import { Building2, Briefcase, Calendar, Inbox } from "lucide-react";
 export type ApplicationStatus =
   | "applied"
   | "in_review"
+  | "interview"
   | "interviewing"
   | "offer"
+  | "accepted"
   | "rejected"
-  | "withdrawn";
+  | "withdrawn"
+  | string;
 
 export interface Application {
   id: string;
@@ -17,7 +20,7 @@ export interface Application {
   /** ISO 8601 date string, e.g. "2026-07-14". */
   appliedDate: string;
   /** Short, human-readable next step, e.g. "Awaiting recruiter reply". */
-  nextAction: string;
+  nextAction?: string;
 }
 
 export interface RecentApplicationsProps {
@@ -30,22 +33,31 @@ export interface RecentApplicationsProps {
   onViewAll?: () => void;
 }
 
-const statusLabel: Record<ApplicationStatus, string> = {
+const statusLabel: Record<string, string> = {
   applied: "Applied",
   in_review: "In Review",
+  "in review": "In Review",
+  interview: "Interviewing",
   interviewing: "Interviewing",
   offer: "Offer",
+  accepted: "Accepted",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
 };
 
-const statusClass: Record<ApplicationStatus, string> = {
+const statusClass: Record<string, string> = {
   applied: "bg-background text-muted-foreground ring-1 ring-inset ring-border",
   in_review:
     "bg-indigo-500/10 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:text-indigo-400 dark:ring-indigo-400/20",
+  "in review":
+    "bg-indigo-500/10 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:text-indigo-400 dark:ring-indigo-400/20",
+  interview:
+    "bg-amber-500/10 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:text-amber-400 dark:ring-amber-400/20",
   interviewing:
     "bg-amber-500/10 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:text-amber-400 dark:ring-amber-400/20",
   offer:
+    "bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-400/20",
+  accepted:
     "bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-400/20",
   rejected:
     "bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:text-rose-400 dark:ring-rose-400/20",
@@ -161,10 +173,10 @@ function ApplicationRow({ application, onApplicationClick }: ApplicationRowProps
       <span
         className={cx(
           "shrink-0 self-start whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold sm:self-center",
-          statusClass[application.status],
+          statusClass[(application.status || "applied").toLowerCase()] || statusClass.applied,
         )}
       >
-        {statusLabel[application.status]}
+        {statusLabel[(application.status || "applied").toLowerCase()] || application.status}
       </span>
     </motion.li>
   );

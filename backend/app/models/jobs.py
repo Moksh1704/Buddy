@@ -25,8 +25,8 @@ from app.services.linkedin_fetcher import fetch_jobs
 from app.services.matcher import calculate_match
 from app.services.job_skill_extractor import extract_job_skills
 from app.services.parser import extract_text_from_pdf
-from app.services.ai.gemini_service import GeminiService
-from app.services.ai.gemini_service import GeminiServiceError
+from backend.app.services.ai.gemini import GeminiService
+from backend.app.services.ai.gemini import GeminiServiceError
 
 from app.models.applied_job import AppliedJob
 

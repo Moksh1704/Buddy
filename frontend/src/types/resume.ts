@@ -13,6 +13,7 @@ export interface ResumeFile {
   sizeKB: number;
   uploadedAt: string; // ISO date string
   status: ResumeStatus;
+  parsedText?: string;
 }
 
 /** One scored category inside the overall resume score breakdown. */
@@ -25,12 +26,19 @@ export interface ResumeScoreCategory {
 /** High-level summary stats shown at the top of the workspace. */
 export interface ResumeSummaryData {
   overallScore: number; // 0-100
-  atsScore: number; // 0-100
-  lastUpdated: string; // ISO date string
-  wordCount: number;
-  sectionsDetected: number;
+  atsScore?: number; // 0-100
+  lastUpdated?: string; // ISO date string
+  wordCount?: number;
+  sectionsDetected?: number;
   targetRole?: string;
-  categories: ResumeScoreCategory[];
+  categories?: ResumeScoreCategory[];
+  summaryText?: string;
+  strengths?: string[];
+  missingKeywords?: string[];
+  weakSections?: string[];
+  strongSections?: string[];
+  improvements?: string[];
+  estimatedScoreAfterImprovements?: number | null;
 }
 
 /** A single quick action available in the workspace (upload new, tailor, export, etc.). */
@@ -81,9 +89,11 @@ export interface ResumeSection {
 /** Full parsed-resume shape used to drive the preview pane. */
 export interface ResumePreviewData {
   fileName: string;
-  candidateName: string;
-  headline: string;
-  sections: ResumeSection[];
+  candidateName?: string;
+  headline?: string;
+  sections?: ResumeSection[];
+  parsedText?: string;
+  status?: string;
 }
 
 /** Root state shape for the Resume page — assembled from mock data for now. */

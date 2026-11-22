@@ -8,6 +8,7 @@ import {
   Sparkles,
   CheckCircle2,
   AlertCircle,
+  Clock,
 } from "lucide-react";
 import type { Job, Currency } from "../../types/job";
 
@@ -17,6 +18,8 @@ interface JobDetailsDrawerProps {
   onClose: () => void;
   onApply?: (job: Job) => void;
   onSave?: (job: Job) => void;
+  isSaved?: boolean;
+  onAnalyzeMatch?: (job: Job) => void;
 }
 
 const CURRENCY_SYMBOLS: Record<Currency, string> = {
@@ -27,6 +30,14 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = {
 };
 
 function formatSalary(job: Job): string {
+  if (job.employmentType === "Internship") {
+    if (job.salary.minSalary === 0 && job.salary.maxSalary === 0) {
+      return "Unpaid / Academic Fellowship";
+    }
+    if (job.salary.minSalary === 0) {
+      return `Stipend up to ₹${job.salary.maxSalary} LPA`;
+    }
+  }
   const symbol = CURRENCY_SYMBOLS[job.salary.currency];
   return `${symbol}${job.salary.minSalary}–${job.salary.maxSalary} ${job.salary.salaryUnit}`;
 }
@@ -36,26 +47,56 @@ function formatExperience(job: Job): string {
   return `${minimumExperience}–${maximumExperience} Years`;
 }
 
+function formatPostAge(postedAt?: string): { label: string; isRecent: boolean } {
+  if (!postedAt) return { label: "Recently", isRecent: true };
+  const d = new Date(postedAt);
+  const time = d.getTime();
+  if (isNaN(time)) return { label: "Recently", isRecent: true };
+
+  const now = Date.now();
+  const diffMs = Math.max(0, now - time);
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 60) {
+    return { label: diffMins <= 5 ? "Just now" : `${diffMins}m ago`, isRecent: true };
+  }
+  if (diffHours < 24) {
+    return { label: `${diffHours}h ago`, isRecent: true };
+  }
+  if (diffDays === 1) {
+    return { label: "1d ago", isRecent: false };
+  }
+  if (diffDays < 7) {
+    return { label: `${diffDays}d ago`, isRecent: false };
+  }
+  return { label: `${Math.floor(diffDays / 7)}w ago`, isRecent: false };
+}
+
 export function JobDetailsDrawer({
   job,
   open,
   onClose,
   onApply,
   onSave,
+  isSaved: isSavedProp,
+  onAnalyzeMatch,
 }: JobDetailsDrawerProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
 
-  const [isSaved, setIsSaved] = useState(job?.isSaved ?? false);
+  const [isSaved, setIsSaved] = useState(isSavedProp ?? job?.isSaved ?? false);
+  const postAge = formatPostAge(job?.postedAt);
 
   const isOpen = open && job !== null;
 
   // Keep local save state in sync whenever a new job is shown.
   useEffect(() => {
-    setIsSaved(job?.isSaved ?? false);
-  }, [job?.id, job?.isSaved]);
+    setIsSaved(isSavedProp ?? job?.isSaved ?? false);
+  }, [job?.id, job?.isSaved, isSavedProp]);
 
   // Escape to close, focus trap while open, restore focus on close, lock scroll.
   useEffect(() => {
@@ -141,14 +182,32 @@ export function JobDetailsDrawer({
             <header className="flex flex-col gap-4 border-b border-border px-6 py-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={job.companyLogo}
-                    alt={`${job.company} logo`}
-                    className="h-11 w-11 shrink-0 rounded-xl border border-border bg-background object-contain p-1.5"
-                  />
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {job.company}
-                  </span>
+                  {job.companyLogo ? (
+                    <img
+                      src={job.companyLogo}
+                      alt={`${job.company} logo`}
+                      className="h-11 w-11 shrink-0 rounded-xl border border-border bg-background object-contain p-1.5"
+                    />
+                  ) : (
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/40 text-sm font-bold text-foreground">
+                      {job.company.charAt(0)}
+                    </div>
+                  )}
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {job.company}
+                    </span>
+                    {job.isLive ? (
+                      <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Live Posting
+                      </span>
+                    ) : (
+                      <span className="mt-0.5 inline-flex w-fit items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        Curated Catalog
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <button
@@ -181,11 +240,23 @@ export function JobDetailsDrawer({
                   <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
                   {job.employmentType}
                 </span>
+                <span aria-hidden="true">•</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${
+                    postAge.isRecent
+                      ? "bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Posted {postAge.label}{postAge.isRecent ? " (< 24 hrs)" : ""}</span>
+                </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
-                  {job.matchScore}% Match
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
+                  <Sparkles className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                  {job.matchScore}% Match · Scored against Active Resume
                 </span>
 
                 <button
@@ -364,6 +435,20 @@ export function JobDetailsDrawer({
                       </ul>
                     </div>
                   )}
+
+                  {onAnalyzeMatch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onAnalyzeMatch(job);
+                      }}
+                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>Deep Resume Match &amp; Interview Prep ↗</span>
+                    </button>
+                  )}
                 </section>
               </div>
             </div>
@@ -375,7 +460,7 @@ export function JobDetailsDrawer({
                 onClick={handleApply}
                 className="flex-1 rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity duration-200 hover:opacity-90"
               >
-                Apply Now
+                {job.isLive ? "Apply on External Site ↗" : "Apply Now"}
               </button>
               <button
                 type="button"

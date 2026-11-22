@@ -1,13 +1,11 @@
-import { StatCard, type StatCardProps } from './StatCard';
-import { RecentApplications, type RecentApplicationsProps } from './RecentApplications';
-import { UpcomingInterviews, type UpcomingInterviewsProps } from './UpcomingInterviews';
-import { Hero, type HeroProps } from './Hero';
-import { TodaysPlan, type TodaysPlanProps } from './TodaysPlan';
-import { BuddyCoach, type BuddyCoachProps } from './BuddyCoach';
+import { StatCard, type StatCardProps } from "./StatCard";
+import { RecentApplications, type RecentApplicationsProps } from "./RecentApplications";
+import { UpcomingInterviews, type UpcomingInterviewsProps } from "./UpcomingInterviews";
+import { Hero, type HeroProps } from "./Hero";
+import { BuddyCoach, type BuddyCoachProps } from "./BuddyCoach";
 
 export interface DashboardProps {
   hero: HeroProps;
-  todaysPlan: TodaysPlanProps;
   buddyCoach: BuddyCoachProps;
   stats: StatCardProps[];
   recentApplications: RecentApplicationsProps;
@@ -16,12 +14,11 @@ export interface DashboardProps {
 }
 
 function cn(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(' ');
+  return classes.filter(Boolean).join(" ");
 }
 
 export function Dashboard({
   hero,
-  todaysPlan,
   buddyCoach,
   stats,
   recentApplications,
@@ -29,52 +26,31 @@ export function Dashboard({
   className,
 }: DashboardProps) {
   return (
-    <div className={cn('flex flex-col gap-8', className)}>
+    <div className={cn("flex flex-col gap-6", className)}>
+      {/* 1. Hero Welcome & Dynamic AI Status */}
       <Hero {...hero} />
 
-      {/*
-        Split point is xl (1280px), not lg (1024px). At lg the right column
-        (Buddy) would be squeezed to ~1/3 of an already-small 1024-1366px
-        laptop viewport, cramping its content. Staying stacked through the
-        laptop range and only splitting at xl keeps both cards full-width
-        until there's genuinely enough room for a 2:1 split. Desktop (xl+)
-        is unchanged.
-      */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <TodaysPlan {...todaysPlan} />
-        </div>
-        <div>
-          <BuddyCoach {...buddyCoach} />
-        </div>
-      </section>
-
+      {/* 2. Key Metrics Row - 4 Live Stat Cards */}
       <section
         aria-label="Key statistics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {stats.slice(0, 2).map((stat, index) => (
+        {stats.map((stat, index) => (
           <StatCard key={index} {...stat} />
         ))}
       </section>
 
-      {/*
-        Same reasoning as the section above: UpcomingInterviews has its own
-        internal grid that goes to 3 columns at lg (1024px). If this outer
-        section also split at lg, that internal grid would be fighting for
-        space inside a column that's only ~1/3 of a laptop-width viewport.
-        Splitting at xl instead means UpcomingInterviews gets full row width
-        through the laptop range, so its own lg breakpoint has room to work.
-      */}
+      {/* 3. Main Split: Recent Applications (2 cols) & Upcoming Interviews + Buddy Coach (1 col) */}
       <section
-        aria-label="Applications and interviews"
-        className="grid grid-cols-1 gap-6 xl:grid-cols-3"
+        aria-label="Applications and activity"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-3"
       >
-        <div className="xl:col-span-2">
+        <div className="lg:col-span-2">
           <RecentApplications {...recentApplications} />
         </div>
-        <div className="xl:col-span-1">
+        <div className="flex flex-col gap-6 lg:col-span-1">
           <UpcomingInterviews {...upcomingInterviews} />
+          <BuddyCoach {...buddyCoach} />
         </div>
       </section>
     </div>

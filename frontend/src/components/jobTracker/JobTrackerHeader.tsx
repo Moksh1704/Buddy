@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { motion } from "framer-motion";
+import { Button } from "@/components/ui/Button";
 
 interface JobTrackerHeaderProps {
   totalApplications: number;
@@ -24,14 +25,10 @@ export function JobTrackerHeader({ totalApplications, onAddJob }: JobTrackerHead
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onAddJob}
-        className="inline-flex h-9 items-center gap-2 self-start rounded-lg border border-border bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-      >
+      <Button type="button" onClick={onAddJob} className="self-start">
         <Plus className="h-4 w-4" />
         Add Job
-      </button>
+      </Button>
     </motion.div>
   );
 }

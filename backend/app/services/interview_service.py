@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 
 from google.genai import types
 
-from app.services.ai.gemini_service import GeminiService
+from backend.app.services.ai.gemini import GeminiService
 
 logger = logging.getLogger(__name__)
 

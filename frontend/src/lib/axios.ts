@@ -10,16 +10,16 @@ import { env } from "@/config/env";
  */
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
-  timeout: 15_000,
+  timeout: 60_000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Placeholder for auth token attachment once the backend's auth
-// scheme is known — kept here so there is exactly one place to wire
-// it up. Intentionally a no-op until then.
 apiClient.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  }
   return config;
 });
 

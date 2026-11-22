@@ -1,70 +1,37 @@
-from apify_client import ApifyClient
-import os
-from dotenv import load_dotenv
+import logging
+import re
 
-load_dotenv()
+from app.services.scraper import JobScraper, ScraperError
 
-APIFY_TOKEN = os.getenv("APIFY_TOKEN")
+logger = logging.getLogger(__name__)
+
+LINKEDIN_JOB_URL_PATTERN = re.compile(r"linkedin\.com/jobs/view/", re.IGNORECASE)
 
 
-def fetch_jobs():
+class LinkedInFetchError(Exception):
+    pass
 
-    client = ApifyClient(APIFY_TOKEN)
 
-    run_input = {
-        "query": "Python Developer",
+class LinkedInFetcher:
+    def __init__(self) -> None:
+        self._scraper = JobScraper()
 
-        "location": "Hyderabad, Telangana, India",
+    def fetch_job_description(self, url: str) -> str:
+        if not url:
+            raise LinkedInFetchError("LinkedIn job URL must not be empty")
 
-        "timePostedRange": "",
+        if not self._is_linkedin_job_url(url):
+            raise LinkedInFetchError(f"URL is not a valid LinkedIn job URL: {url}")
 
-        "jobsToFetch": 50,
+        try:
+            text = self._scraper.fetch_text(url)
+        except ScraperError as exc:
+            logger.error("Failed to fetch LinkedIn job description from %s: %s", url, exc)
+            raise LinkedInFetchError(
+                f"Failed to fetch job description from LinkedIn URL: {url}"
+            ) from exc
 
-        "enrichCompanyDetails": False,
+        return text
 
-        "contract": False,
-
-        "fullTime": True,
-
-        "partTime": False,
-
-        "temporary": False,
-
-        "volunteer": False,
-
-        "internship": False,
-
-        "internshipLevel": False,
-
-        "entryLevel": True,
-
-        "associate": True,
-
-        "midSeniorLevel": False,
-
-        "director": False,
-
-        "executive": False,
-
-        "onSite": True,
-
-        "remote": True,
-
-        "hybrid": True
-    }
-
-    run = client.actor(
-        "crawlworks/linkedin-jobs-scraper"
-    ).call(
-        run_input=run_input
-    )
-
-    dataset_id = run.default_dataset_id
-
-    jobs = (
-        client.dataset(dataset_id)
-        .list_items()
-        .items
-    )
-
-    return jobs
+    def _is_linkedin_job_url(self, url: str) -> bool:
+        return bool(LINKEDIN_JOB_URL_PATTERN.search(url))

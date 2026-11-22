@@ -34,9 +34,9 @@ export function JobGrid({ jobs, onViewDetails, loading = false }: JobGridProps) 
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 items-stretch">
       {jobs.map((job, index) => (
-        <li key={job.id}>
+        <li key={job.id} className="h-full flex flex-col">
           <FadeIn index={index}>
             <JobCard job={job} onViewDetails={onViewDetails} />
           </FadeIn>
@@ -57,7 +57,7 @@ function FadeIn({ index, children }: { index: number; children: ReactNode }) {
 
   return (
     <div
-      className={`transition-all duration-500 ease-out ${
+      className={`h-full flex flex-col w-full transition-all duration-500 ease-out ${
         visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
       }`}
     >
