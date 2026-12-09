@@ -1102,16 +1102,19 @@ class LiveJobFetcher:
         location = locations[0] if locations else "Remote"
 
         run_input = {
-            "title": search_terms[0],
+            "keyword": search_terms[0],
             "location": location,
-            "rows": min(limit, 25),
+            "maxJobs": min(limit, 25),
         }
 
-        run = client.actor("katerinahronik/linkedin-job-scraper").call(run_input=run_input)
-        if not run or not run.get("defaultDatasetId"):
+        run = client.actor("johnvc/linkedin-jobs-api").call(run_input=run_input)
+        # apify-client 3 returns a model here; older versions return a dict.
+        dataset_id = (
+            run.get("defaultDatasetId") if isinstance(run, dict) else getattr(run, "default_dataset_id", None)
+        )
+        if not dataset_id:
             return []
 
-        dataset_id = run["defaultDatasetId"]
         items = client.dataset(dataset_id).list_items().items
 
         results: list[dict[str, Any]] = []
@@ -1139,7 +1142,7 @@ class LiveJobFetcher:
                     "skills": item.get("skills") or ["Python", "FastAPI"],
                     "description": item.get("description") or "Live position on LinkedIn.",
                     "jobUrl": job_url,
-                    "postedDate": item.get("postedAt") or datetime.now(timezone.utc).isoformat(),
+                    "postedDate": item.get("postedDate") or item.get("postedAt") or datetime.now(timezone.utc).isoformat(),
                     "source": "linkedin",
                     "isLive": True,
                     "fresherFriendly": True,
